@@ -1,0 +1,60 @@
+{
+  "args": {
+    "model": "concat",
+    "seed": 42,
+    "epochs": 40,
+    "batch": 256,
+    "lr": 0.001,
+    "max_rate": 0.5,
+    "moddrop": 0.0,
+    "patience": 8,
+    "cache": "/content/drive/MyDrive/satellite-fusion/data/processed/cache_seed42_cell1.npz",
+    "out": "/content/drive/MyDrive/satellite-fusion/runs",
+    "val_mask_seed": 1234,
+    "d": 64,
+    "variant": "_nomoddrop"
+  },
+  "params": 102410,
+  "best_epoch": 28,
+  "best_val_macro_f1": 0.44622141162771156,
+  "device": "cuda",
+  "gpu": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "val": {
+    "random_0.0": {
+      "acc": 0.6042496679946879,
+      "bal_acc": 0.5482987313783377,
+      "macro_f1": 0.46532428690135397
+    },
+    "random_0.3": {
+      "acc": 0.584108012394865,
+      "bal_acc": 0.5322600660521722,
+      "macro_f1": 0.44622141162771156
+    },
+    "random_0.5": {
+      "acc": 0.549136786188579,
+      "bal_acc": 0.4953716666531375,
+      "macro_f1": 0.4135096905204147
+    },
+    "random_0.7": {
+      "acc": 0.46591412129260734,
+      "bal_acc": 0.41370737186476586,
+      "macro_f1": 0.3393642986531632
+    },
+    "block_0.5": {
+      "acc": 0.5513501549358123,
+      "bal_acc": 0.47613721409235127,
+      "macro_f1": 0.40715558988856665
+    },
+    "no_s1_0.0": {
+      "acc": 0.549136786188579,
+      "bal_acc": 0.5197836670772757,
+      "macro_f1": 0.4278114325930824
+    },
+    "no_s2_0.0": {
+      "acc": 0.16179725542275344,
+      "bal_acc": 0.14677630577931242,
+      "macro_f1": 0.10809305985397524
+    }
+  }
+}

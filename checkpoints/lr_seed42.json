@@ -1,0 +1,50 @@
+{
+  "args": {
+    "seed": 42,
+    "indicators": 0,
+    "max_rate": 0.5,
+    "moddrop": 0.1,
+    "copies": 3,
+    "val_mask_seed": 1234,
+    "cache": "/content/drive/MyDrive/satellite-fusion/data/processed/cache_seed42_cell1.npz",
+    "out": "/content/drive/MyDrive/satellite-fusion/runs",
+    "model": "lr"
+  },
+  "val": {
+    "random_0.0": {
+      "acc": 0.5214696768481629,
+      "bal_acc": 0.4723380304375576,
+      "macro_f1": 0.367159312230521
+    },
+    "random_0.3": {
+      "acc": 0.49181053563523686,
+      "bal_acc": 0.4270970138336434,
+      "macro_f1": 0.3404994119371937
+    },
+    "random_0.5": {
+      "acc": 0.468348826914564,
+      "bal_acc": 0.3874745186642205,
+      "macro_f1": 0.31746229046844443
+    },
+    "random_0.7": {
+      "acc": 0.42452412571934484,
+      "bal_acc": 0.3274489970944684,
+      "macro_f1": 0.2779259887764097
+    },
+    "block_0.5": {
+      "acc": 0.4546259406817176,
+      "bal_acc": 0.3978368136033032,
+      "macro_f1": 0.31517049871087494
+    },
+    "no_s1_0.0": {
+      "acc": 0.5004426737494466,
+      "bal_acc": 0.45299111288249605,
+      "macro_f1": 0.36604366861687676
+    },
+    "no_s2_0.0": {
+      "acc": 0.3424081451969898,
+      "bal_acc": 0.27776731536715044,
+      "macro_f1": 0.22274901217888782
+    }
+  }
+}
