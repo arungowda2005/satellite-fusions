@@ -365,3 +365,28 @@ def test_cache_val_replay_provider_smoke():
     assert sample.mask.shape == (12, 2)
     assert sample.provenance["norm_source"] == "training_cache"
     assert sample.mask[:, 1].sum() < 12
+
+
+def test_karnataka_replay_fixture_monsoon_and_sar_outage():
+    fixture = Path("data/replay/karnataka_sample_stream.ndjson")
+    assert fixture.is_file()
+    provider = ReplayFileWatchProvider(path=fixture, loop=False, norm_stats=_unit_norm_stats())
+    expected_ids = [
+        ("karnataka_bengaluru_rural_kattigenahalli_synthetic", (77.55, 13.10, 77.70, 13.22), 4),
+        ("karnataka_koppal_ag_belt_synthetic", (76.00, 15.20, 76.60, 15.80), 6),
+        ("karnataka_raichur_synthetic", (77.20, 16.05, 77.55, 16.35), 5),
+    ]
+    for exp_id, exp_bbox, exp_gap_len in expected_ids:
+        sample = provider.fetch(_default_aoi(), cloud_threshold=0.4)
+        assert sample.sample_id == exp_id
+        assert sample.aoi["bbox"] == list(exp_bbox)
+        assert sample.normalized_features.shape == (12, 13)
+        assert sample.mask.shape == (12, 2)
+        assert np.isfinite(sample.normalized_features).all()
+        assert sample.provenance["verification_status"] == VERIFICATION_STATUS
+        # Contiguous monsoon S2 cloud gap length matches expectation
+        missing_s2 = np.where(~sample.mask[:, 1])[0]
+        assert len(missing_s2) == exp_gap_len
+        assert np.all(np.diff(missing_s2) == 1)
+        # Partial SAR outage present
+        assert 0 < int(sample.mask[:, 0].sum()) < 12

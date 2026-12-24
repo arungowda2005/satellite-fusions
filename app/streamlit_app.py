@@ -124,6 +124,50 @@ PHASE_D_MISSINGNESS_ROWS = [
     {"Scenario": "3-step dual-sensor burst", "Concat Macro-F1": 0.3386, "MA Macro-F1": 0.3292},
 ]
 
+KARNATAKA_AOI_PRESETS: dict[str, dict[str, Any] | None] = {
+    "Bengaluru Rural / Kattigenahalli": {
+        "name": "karnataka-bengaluru-rural-kattigenahalli",
+        "bbox": (77.55, 13.10, 77.70, 13.22),
+        "lat": 13.16,
+        "lon": 77.625,
+    },
+    "Koppal (agricultural belt)": {
+        "name": "karnataka-koppal-ag-belt",
+        "bbox": (76.00, 15.20, 76.60, 15.80),
+        "lat": 15.50,
+        "lon": 76.30,
+    },
+    "Raichur": {
+        "name": "karnataka-raichur",
+        "bbox": (77.20, 16.05, 77.55, 16.35),
+        "lat": 16.20,
+        "lon": 77.375,
+    },
+    "Custom": None,
+}
+
+
+def _apply_aoi_preset() -> None:
+    preset_label = st.session_state.get("live_aoi_preset", "Custom")
+    spec = KARNATAKA_AOI_PRESETS.get(preset_label)
+    if spec is None:
+        return
+    min_lon, min_lat, max_lon, max_lat = spec["bbox"]
+    st.session_state["live_aoi_name"] = spec["name"]
+    st.session_state["live_lat"] = float(spec["lat"])
+    st.session_state["live_lon"] = float(spec["lon"])
+    st.session_state["live_bbox_text"] = f"{min_lon:.2f},{min_lat:.2f},{max_lon:.2f},{max_lat:.2f}"
+
+
+def _parse_bbox_input(raw: str) -> tuple[float, float, float, float] | None:
+    text = raw.strip()
+    if not text:
+        return None
+    parts = [p.strip() for p in text.split(",")]
+    if len(parts) != 4:
+        raise ValueError("Bounding box must have 4 comma-separated floats: min_lon,min_lat,max_lon,max_lat")
+    return (float(parts[0]), float(parts[1]), float(parts[2]), float(parts[3]))
+
 
 @st.cache_data
 def get_cache(path_str: str) -> dict[str, Any]:
@@ -369,16 +413,43 @@ if view_mode == ":material/sensors: Live / Real-Time Feed":
             )
 
         s_def, e_def = default_date_window()
-        d1, d2, d3, d4, d5 = st.columns([1.2, 0.8, 0.8, 0.9, 0.9], vertical_alignment="bottom")
+        default_preset = "Bengaluru Rural / Kattigenahalli"
+        default_spec = KARNATAKA_AOI_PRESETS[default_preset]
+        assert default_spec is not None
+        st.session_state.setdefault("live_aoi_preset", default_preset)
+        st.session_state.setdefault("live_aoi_name", default_spec["name"])
+        st.session_state.setdefault("live_lat", float(default_spec["lat"]))
+        st.session_state.setdefault("live_lon", float(default_spec["lon"]))
+        st.session_state.setdefault(
+            "live_bbox_text",
+            ",".join(f"{v:.2f}" for v in default_spec["bbox"]),
+        )
+
+        p1, p2, p3 = st.columns([1.3, 1.3, 1.1], vertical_alignment="bottom")
+        with p1:
+            aoi_preset = st.selectbox(
+                "Karnataka AOI preset",
+                list(KARNATAKA_AOI_PRESETS.keys()),
+                key="live_aoi_preset",
+                on_change=_apply_aoi_preset,
+            )
+        with p2:
+            aoi_name = st.text_input("AOI name", key="live_aoi_name")
+        with p3:
+            bbox_text = st.text_input(
+                "Bounding box (min_lon,min_lat,max_lon,max_lat)",
+                key="live_bbox_text",
+                help="Leave blank to build a ±0.05° box around center latitude/longitude.",
+            )
+
+        d1, d2, d3, d4 = st.columns([1.0, 1.0, 1.0, 1.0], vertical_alignment="bottom")
         with d1:
-            aoi_name = st.text_input("AOI name", value="reunion-demo-aoi", key="live_aoi_name")
+            lat = st.number_input("Center latitude", min_value=-90.0, max_value=90.0, step=0.05, key="live_lat")
         with d2:
-            lat = st.number_input("Center latitude", min_value=-90.0, max_value=90.0, value=-21.0, step=0.1, key="live_lat")
+            lon = st.number_input("Center longitude", min_value=-180.0, max_value=180.0, step=0.05, key="live_lon")
         with d3:
-            lon = st.number_input("Center longitude", min_value=-180.0, max_value=180.0, value=55.5, step=0.1, key="live_lon")
-        with d4:
             start_d = st.date_input("Start date", value=date.fromisoformat(s_def), key="live_start_date")
-        with d5:
+        with d4:
             end_d = st.date_input(
                 "End date",
                 value=max(date.fromisoformat(e_def), date.fromisoformat(s_def) + timedelta(days=1)),
@@ -403,19 +474,46 @@ if view_mode == ":material/sensors: Live / Real-Time Feed":
         else:
             st.caption(
                 "Reads `SATFUSION_STAC_URL`, `SATFUSION_FEATURE_API_URL`, and `SATFUSION_API_KEY` from environment variables. "
-                "Degrades gracefully to a masked fallback record if unconfigured or rate-limited."
+                "STAC metadata-only mode leaves band tensors masked rather than fabricating reflectance values; "
+                "degrades gracefully to a masked fallback record if unconfigured or rate-limited."
             )
 
+    aoi_error: str | None = None
+    aoi: AOISpec | None = None
     if end_d < start_d:
-        st.error("End date cannot be earlier than start date.", title="Invalid date window")
+        aoi_error = "End date cannot be earlier than start date."
     else:
-        aoi = AOISpec.from_center(
-            lat=float(lat),
-            lon=float(lon),
-            name=aoi_name or "custom-aoi",
-            start_date=start_d.isoformat(),
-            end_date=end_d.isoformat(),
-        )
+        try:
+            preset_spec = KARNATAKA_AOI_PRESETS.get(aoi_preset)
+            parsed_bbox = _parse_bbox_input(bbox_text)
+            if parsed_bbox is not None:
+                aoi = AOISpec(
+                    name=aoi_name or "custom-aoi",
+                    bbox=parsed_bbox,
+                    start_date=start_d.isoformat(),
+                    end_date=end_d.isoformat(),
+                )
+            elif preset_spec is not None:
+                aoi = AOISpec(
+                    name=aoi_name or preset_spec["name"],
+                    bbox=preset_spec["bbox"],
+                    start_date=start_d.isoformat(),
+                    end_date=end_d.isoformat(),
+                )
+            else:
+                aoi = AOISpec.from_center(
+                    lat=float(lat),
+                    lon=float(lon),
+                    name=aoi_name or "custom-aoi",
+                    start_date=start_d.isoformat(),
+                    end_date=end_d.isoformat(),
+                )
+        except ValueError as exc:
+            aoi_error = str(exc)
+
+    if aoi_error is not None or aoi is None:
+        st.error(aoi_error or "Invalid AOI configuration.", title="Invalid AOI / date window")
+    else:
         provider = _get_live_provider(provider_choice, watch_path, replay_scenario)
 
         run_every = f"{poll_interval}s" if auto_poll else None
@@ -435,9 +533,15 @@ if view_mode == ":material/sensors: Live / Real-Time Feed":
 
             with status_col:
                 state_text = f"Polling every {poll_interval}s" if auto_poll else "Manual poll mode"
+                bbox_str = (
+                    ", ".join(f"{v:.2f}" for v in result.aoi["bbox"])
+                    if result.aoi.get("bbox")
+                    else "n/a"
+                )
                 st.caption(
                     f"**Status:** {state_text} · **Poll #{poll_num}** · `{result.inferred_at_utc}` · "
                     f"**AOI:** `{result.aoi['name']}` ({result.aoi['lat']:.3f}, {result.aoi['lon']:.3f}) · "
+                    f"**bbox:** `[{bbox_str}]` · "
                     f"**Window:** `{result.date_window['start_date']}..{result.date_window['end_date']}`"
                 )
 
