@@ -1,4 +1,4 @@
-﻿clotorch>=2.2
+﻿torch>=2.2
 numpy
 pandas
 scikit-learn

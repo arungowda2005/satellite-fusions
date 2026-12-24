@@ -61,3 +61,9 @@ python -m streamlit run app/streamlit_app.py
 
 # 4. Run terminal CLI demo fallback
 python -m src.demo_cli
+
+# 5. Run live/replay streaming CLI demo (unverified outside split-v1 test set)
+python -m src.demo_cli --live --watch-dir data/replay --steps 2
+```
+
+For real-time ingestion, environment variables, replay formats, and rate-limit/fallback behavior, see [docs/REALTIME_PIPELINE.md](docs/REALTIME_PIPELINE.md).
