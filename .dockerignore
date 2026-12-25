@@ -1,0 +1,41 @@
+# Keep Docker build context lean — NEVER bake 1.9 GB datasets, DBs, or checkpoints into images
+.git
+.github
+.vscode
+.idea
+.pytest_cache
+.ipynb_checkpoints
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+*.egg-info
+.env
+venv
+.venv
+bundles
+logs
+
+# Runtime data & large research artifacts (bind-mounted via docker-compose.yml)
+data/raw
+data/processed
+data/runtime
+data/splits
+data/*.db
+data/*.db-wal
+data/*.db-shm
+features
+checkpoints
+experiments
+results
+
+# Frontend build output & node_modules (rebuilt inside multi-stage Dockerfile.frontend)
+frontend/node_modules
+frontend/dist
+
+# Documentation & Windows launchers not needed inside backend image
+*.bat
+*.ps1
+*.md
+*.png
+*.jpg

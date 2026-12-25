@@ -1,8 +1,31 @@
-﻿clotorch>=2.2
-numpy
-pandas
-scikit-learn
-h5py
-pytest
-streamlit
-matplotlib
+﻿# Core ML & Scientific Computing
+torch>=2.2
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+scipy>=1.11
+h5py>=3.10
+matplotlib>=3.8
+
+# FastAPI Backend & Database
+fastapi>=0.110
+uvicorn[standard]>=0.27
+pydantic>=2.6
+python-multipart>=0.0.9
+sqlalchemy>=2.0
+psycopg2-binary>=2.9
+requests>=2.31
+certifi>=2024.0
+truststore>=0.9
+Pillow>=10.0
+httpx>=0.27
+websockets>=12.0
+
+# Testing
+pytest>=8.0
+
+# Optional (recommended for full functionality)
+# mlflow>=2.14          # Local experiment tracking UI
+# rasterio>=1.3         # Direct GeoTIFF band extraction
+# pystac-client>=0.8    # Advanced STAC querying (built-in requests client works without it)
+# streamlit>=1.35       # Legacy prototype UI (replaced by React frontend)

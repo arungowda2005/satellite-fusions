@@ -1,64 +1,36 @@
 # BUGS.md
 
-<<<<<<< HEAD
 ## Verified Issues, Safeguards, and Limitations
 
 ### 1. Dataset checksum/integrity validation
-- Issue: Dataset integrity must be verified before relying on downloaded files.
-- Verified safeguard: `src/download_data.py` calculates MD5 checksums and compares
-  them with expected values for downloaded files.
-- Behavior: A checksum mismatch raises a `ValueError`, preventing the mismatched
-  download from being silently accepted.
-- Evidence: Checksum calculation and comparison are implemented in the download
-  pipeline.
+- **Issue:** `features.tar.gz` previously encountered an MD5 mismatch due to an outdated reference checksum in early instructions (16–17 Nov 2026).
+- **Safeguard:** `src/download_data.py` uses the verified Zenodo record (`7257688`) MD5 checksums, retries with backoff, verifies SHA-256 checksums when supplied, and safely extracts archives against path traversal.
+- **Behavior:** A checksum mismatch raises `ValueError`, preventing corrupted downloads from being accepted.
 
 ### 2. Rare-class coverage in spatial splitting
-- Issue: Spatially separated train/validation/test splits can have poor class
-  balance, particularly for rare classes.
-- Verified safeguard: `src/make_spatial_split.py` includes a rare-class penalty
-  in its split scoring function.
-- The score combines normalized class-distribution error, split-size error, and
-  rare-class penalty.
-- Verified weighting: class error = 4.0, size error = 2.0, rare-class penalty = 2.0.
-- The assignment optimizer uses simulated annealing to search for improved
-  assignments and can probabilistically accept worse intermediate assignments
-  to escape local optima.
+- **Issue:** One-pass greedy cell assignment produced too few `sugar` and `beverage_spice` samples in validation/test splits (19–20 Nov 2026).
+- **Safeguard:** `src/make_spatial_split.py` uses a multi-start simulated-annealing optimizer with weights `class_error = 4.0`, `size_error = 2.0`, and `rare_penalty = 2.0` (`MIN_CLASS_COUNT = 30`).
 
 ### 3. Drive path/runtime reset issue
-- Issue: A previous workflow encountered Drive-path/runtime continuity problems.
-- Status: The exact historical root cause and complete original incident log
-  could not be recovered.
-- Safeguard: Confirm the repository working directory and Drive project paths
-  before running project commands; verify that required files exist after
-  reconnecting or resetting a runtime.
-- Note: This entry records the known operational issue without claiming an
-  unverified root cause.
+- **Issue:** Earlier Colab workflow encountered empty Drive results folder / path mismatch (`satellite-fusions` vs `satellite-fusion`) on 22 Nov 2026. Exact complete incident log was not recovered.
+- **Safeguard:** Repository scripts now default to repository-relative paths rather than hardcoded `/content/drive/...` paths.
 
-### 4. d=76 supplementary checkpoint provenance
-- Issue: The historical provenance of the supplementary d=76 experiment is
-  incomplete.
-- Verified status: Configuration/checkpoint compatibility is corroborated.
-- Limitation: The exact historical training command and timestamped training
-  log were not recovered.
-- Reporting rule: Treat d=76 results as supplementary evidence and disclose
-  the provenance limitation. Do not claim fully reconstructed provenance.
+### 4. `d=76` supplementary checkpoint provenance
+- **Issue:** The exact historical training command and timestamped log for `concat_d76_seed42` were not recovered.
+- **Safeguard:** Configuration and strict checkpoint loading (`d=76`, `143,498` params) are verified, and results are transparently labeled as supplementary with a provenance caveat.
 
-## Documentation principle
-Only verified implementation details and recovered evidence are recorded here.
-Unrecovered historical root causes are explicitly marked as unknown.
-=======
-## Project Bug Log
+### 5. Bugs discovered and fixed during Platform Transformation Audit (24 Dec 2026)
+- **`requirements.txt` typo:** Line 1 listed `clotorch>=2.2` instead of `torch>=2.2`. **Fixed.**
+- **`BUGS.md` merge conflict:** Contained unresolved `<<<<<<< HEAD` / `=======` / `>>>>>>>` conflict markers. **Resolved transparently (preserving both sections).**
+- **`src/demo_cli.py` and `app/streamlit_app.py` inference bugs:**
+  1. Passed raw unnormalized `cache["X"][k]` instead of `normalize(X, mean, std)`.
+  2. Did not call `apply_mask(X, M)` before model forward pass, allowing baselines (`s2only`, `concat`) to leak masked band values.
+  3. Ignored hidden dimension `d` from checkpoint metadata JSON.
+  4. `streamlit_app.py` fallback passed PyTorch tensors to NumPy-only `apply_mask`.
+  **Fixed** in `src/demo_cli.py`, `src/data.py`, and the new FastAPI inference service (`app/streamlit_app.py` retained as legacy reference with deprecation note or bugfix).
+- **Hardcoded Colab paths in evaluation scripts:** `src/evaluate_final.py`, `src/evaluate_final_bootstrap.py`, and `src/freeze_evidence.py` hardcoded `/content/drive/MyDrive/satellite-fusion`. **Fixed** via configurable CLI arguments defaulting to repo-relative paths.
+- **`src/make_spatial_split.py` top-level execution:** Previously executed on import with no `if __name__ == "__main__":` guard and risked overwriting frozen splits. **Fixed** with `argparse` and overwrite protection.
+- **`pytest` environment conflict:** Global Python 3.13 `dash` pytest11 plugin raises `ModuleNotFoundError: No module named 'pkg_resources'`. Workaround: run `python -m pytest -p no:dash -q` or use a clean virtual environment.
 
-| Date | Problem | Root Cause | Fix |
-|---|---|---|---|
-| 16–17 Nov 2026 | `features.tar.gz` MD5 mismatch | Incorrect reference checksum in the instructions | Used the checksum from the Zenodo record and verified it in `download_data.py`. |
-| 19–20 Nov 2026 | Too few sugar/beverage_spice samples in validation/test | One-pass greedy cell assignment | Replaced it with a multi-start simulated-annealing optimizer using a minimum-class-count penalty. |
-| 22 Nov 2026 | Drive results folder was empty | Earlier run outputs were not persisted as JSON/checkpoints in the persistent Drive results folder; the Colab runtime reset. The proposed plural folder path (`satellite-fusions`) also did not match the actual singular Drive folder (`satellite-fusion`). | Recovered source files, verified the cache, and reran all nine base experiments with results saved to the correct Drive folder. |
-
-## Notes
-
-- Experiment results and checkpoints are stored in Google Drive.
-- JSON result files are retained as experimental evidence.
-- Model checkpoint files (`.pt`) are kept outside Git.
-- The test split remains untouched until the final locked evaluation.
->>>>>>> 24539e04 (Freeze final-v1 with pytest config, demo scripts, and checkpoints)
+## Documentation Principle
+Only verified implementation details and recovered evidence are recorded here. Unrecovered historical root causes are explicitly marked as unknown. All frozen artifacts (`checkpoints/`, `data/splits/`, `FROZEN.md`, `TEST_PROTOCOL.md`) remain unmodified.

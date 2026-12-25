@@ -3,7 +3,8 @@ import json
 import time
 from pathlib import Path
 
-ROOT = Path("/content/drive/MyDrive/satellite-fusion")
+import os
+ROOT = Path(os.environ.get("SATELLITE_FUSION_ROOT", Path(__file__).resolve().parents[1]))
 SNAP = ROOT / "freeze_v1"
 
 if not ROOT.exists():

@@ -36,6 +36,10 @@ def main():
     ap.add_argument("--allow-test", action="store_true")
     ap.add_argument("--batch-size", type=int, default=512)
     ap.add_argument("--mask-seed", type=int, default=5678)
+    ap.add_argument("--project-dir", default=str(Path(__file__).resolve().parents[1]))
+    ap.add_argument("--cache", default=None)
+    ap.add_argument("--runs-dir", default=None)
+    ap.add_argument("--out-dir", default=None)
     args = ap.parse_args()
 
     if args.split == "test" and not args.allow_test:
@@ -43,11 +47,10 @@ def main():
             "TEST LOCK: pass --allow-test only after evaluator/protocol audit."
         )
 
-    repo = Path(__file__).resolve().parents[1]
-    project = Path("/content/drive/MyDrive/satellite-fusion")
-    cache_path = project/"data/processed/cache_seed42_cell1.npz"
-    runs = project/"runs"
-    output = project/f"results/final_evaluation_{args.split}"
+    project = Path(args.project_dir)
+    cache_path = Path(args.cache) if args.cache else project / "data/processed/cache_seed42_cell1.npz"
+    runs = Path(args.runs_dir) if args.runs_dir else project / "checkpoints"
+    output = Path(args.out_dir) if args.out_dir else project / f"results/final_evaluation_{args.split}"
     output.mkdir(parents=True, exist_ok=True)
 
     device = "cuda" if torch.cuda.is_available() else "cpu"

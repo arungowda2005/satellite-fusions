@@ -1,0 +1,15 @@
+condition,model_a,model_b,point_a,point_b,diff_a_minus_b,sample_ci95_low,sample_ci95_high,sample_excludes_zero,bootstrap_n,n_cells,cell_ci95_low,cell_ci95_high,cell_excludes_zero
+complete,ma_nomoddrop_seed42,concat_d76_seed42,0.48304,0.46508,0.01796,0.00172,0.03302,True,500,47,-0.00092,0.04422,False
+random_0.1,ma_nomoddrop_seed42,concat_d76_seed42,0.47928,0.46393,0.01535,-0.00082,0.03065,False,500,47,0.004,0.05894,True
+random_0.3,ma_nomoddrop_seed42,concat_d76_seed42,0.46513,0.46094,0.00419,-0.01394,0.01942,False,500,47,-0.01918,0.04272,False
+random_0.5,ma_nomoddrop_seed42,concat_d76_seed42,0.44201,0.43223,0.00978,-0.00707,0.02752,False,500,47,-0.04224,0.04408,False
+random_0.7,ma_nomoddrop_seed42,concat_d76_seed42,0.37119,0.36955,0.00163,-0.0163,0.02237,False,500,47,-0.05264,0.0344,False
+block_0.5,ma_nomoddrop_seed42,concat_d76_seed42,0.42524,0.40722,0.01802,-0.00023,0.03522,False,500,47,-0.03287,0.03489,False
+s2_gap_4,ma_nomoddrop_seed42,concat_d76_seed42,0.45997,0.43787,0.0221,0.00244,0.04091,True,500,47,-0.02289,0.03986,False
+s2_gap_6,ma_nomoddrop_seed42,concat_d76_seed42,0.42524,0.40722,0.01802,-0.00023,0.03522,False,500,47,-0.03287,0.03489,False
+no_s1_0.0,ma_nomoddrop_seed42,concat_d76_seed42,0.43567,0.44867,-0.013,-0.02971,0.00464,False,500,47,-0.03193,0.02257,False
+no_s2_0.0,ma_nomoddrop_seed42,concat_d76_seed42,0.22678,0.2866,-0.05982,-0.07612,-0.04237,True,500,47,-0.10344,0.00661,False
+partial_s1_0.5,ma_nomoddrop_seed42,concat_d76_seed42,0.47959,0.45953,0.02005,0.00158,0.03661,True,500,47,0.0122,0.06083,True
+partial_s2_0.5,ma_nomoddrop_seed42,concat_d76_seed42,0.43954,0.42267,0.01687,-0.00196,0.03373,False,500,47,-0.01254,0.04438,False
+periodic,ma_nomoddrop_seed42,concat_d76_seed42,0.45361,0.45066,0.00296,-0.01424,0.02016,False,500,47,-0.06221,0.0344,False
+dual_burst_3,ma_nomoddrop_seed42,concat_d76_seed42,0.4619,0.44111,0.02079,0.00337,0.0369,True,500,47,-0.01795,0.04026,False

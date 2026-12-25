@@ -1,0 +1,44 @@
+# AgriSat Fusion — Backend Image (CPU-first default, optional CUDA via TORCH_INDEX_URL build arg)
+FROM python:3.11-slim
+
+ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONPATH=/app
+
+# ca-certificates for strict TLS to STAC/NASA POWER/SoilGrids/Zenodo; curl for container healthcheck
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    && update-ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Install PyTorch first (CPU wheel by default keeps image lean for ordinary student laptops)
+COPY requirements.txt .
+RUN pip install --upgrade pip \
+    && pip install --index-url "${TORCH_INDEX_URL}" "torch>=2.2" \
+    && grep -v -E '^\s*torch\b' requirements.txt > /tmp/requirements-no-torch.txt \
+    && pip install -r /tmp/requirements-no-torch.txt \
+    && rm /tmp/requirements-no-torch.txt
+
+# Copy application source only — datasets, features, checkpoints, DB, and logs are bind-mounted at runtime
+COPY pyproject.toml ./
+COPY src ./src
+COPY backend ./backend
+COPY scripts ./scripts
+
+# Create expected persistent mount directories (empty inside image; mounted at runtime)
+RUN mkdir -p /app/data/raw /app/data/splits /app/data/processed /app/data/runtime \
+             /app/features/arrays /app/checkpoints /app/experiments /app/results /app/logs
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=15s --timeout=8s --start-period=25s --retries=5 \
+    CMD curl -fsS http://127.0.0.1:8000/api/health || exit 1
+
+CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000"]

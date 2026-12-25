@@ -1,63 +1,153 @@
-# Missing-Aware Multi-Sensor Fusion for Agricultural Satellite Time-Series
+# AgriSat Fusion — Missing-Aware Multi-Sensor Fusion for Agricultural Satellite Time-Series
 
-![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
-![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white)
-![tests](https://github.com/arungowda2005/satellite-fusions/actions/workflows/tests.yml/badge.svg)
+![Python](https://img.shields.io/badge/Python-3.10--3.13-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.x%20CPU%2FGPU-EE4C2C?logo=pytorch&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-Vite%20%2B%20Tailwind-2563EB?logo=react&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose%20Ready-2496ED?logo=docker&logoColor=white)
 
-A reproducible, leakage-aware empirical study comparing **Missing-Aware Fusion (MA)** against a **Concatenation (Concat)** baseline for 10-class crop classification using 12-step Sentinel-1 SAR and Sentinel-2 optical time-series under synthetic and realistic observation missingness.
+A complete, portable, research-grade agricultural Earth-observation AI platform implementing **Missing-Aware Multi-Sensor Fusion** across multi-temporal **Sentinel-1 SAR (`VV, VH`)** and **Sentinel-2 optical (`B2–B12`)** observations for 10-class crop classification under incomplete satellite data.
 
-## 1. Problem Statement
-Operational satellite monitoring combines optical (Sentinel-2) and radar (Sentinel-1 SAR) time-series, but observations are frequently missing due to cloud cover, acquisition gaps, or sensor outages. This project tests whether explicitly modeling sensor availability with learned missing tokens and bidirectional cross-attention (**MA**) improves missingness robustness over direct early feature concatenation (**Concat**) under a strict spatial holdout split.
+---
 
-## 2. Dataset & Spatial Split
-* **Source:** CropHarvest (`data/processed/cache_seed42_cell1.npz`, SHA-256: `e2428d3eabaf0073d07eb633f246aedb5553d4b86df7bdf68ac64ead15879750`).
-* **Shape:** `29,749` samples × `12` temporal steps × `13` channels (`2` Sentinel-1 SAR: `VV, VH` + `11` Sentinel-2 optical: `B2–B12`).
-* **Classes (10):** `0: beverage_spice`, `1: cereals`, `2: fruits_nuts`, `3: leguminous`, `4: non_crop`, `5: oilseeds`, `6: other`, `7: root_tuber`, `8: sugar`, `9: vegetables_melons`.
-* **1° Spatial Cell Split (seed 42):** `20,647` train / `4,518` val / `4,584` test (`46` test cells, zero shared cells). Median nearest-training distance is **32.7 km** (spatial split) vs. **0.23 km** (random split), preventing spatial leakage.
+## What AgriSat Fusion Does
 
-## 3. Models
-Both primary models fuse Sentinel-1 and Sentinel-2 and are evaluated side-by-side across 5 training seeds (`42–46`):
-* **Missing-Aware Fusion (`MA`, `d=64`, `144,906` params):** Separate S1/S2 encoders (`Linear + LayerNorm + GELU`) → learned missing tokens for unavailable steps + positional embedding → bidirectional cross-attention with a learned null key → fusion layer → 2-layer, 4-head temporal Transformer → mean pooling → 10-class head.
-* **Concatenation Baseline (`Concat`, `d=64`, `102,410` params):** Masked 13-channel input → `Linear(13 → d)` + positional embedding → 2-layer, 4-head temporal Transformer → mean pooling → 10-class head.
+- **Satellite Explorer:** Search real Sentinel-1 & Sentinel-2 scenes via Microsoft Planetary Computer STAC (with Earth Search / CDSE support), view True-Colour RGB, False-Colour, NDVI, VV, VH, and VH/VV rasters, draw field polygons, and share the selected Area of Interest (AOI) with Crop Recommendations.
+- **Dataset Management:** Download, checksum-verify, safely extract, and preprocess the public CropHarvest dataset (`Zenodo 7257688`) into spatially separated train/val/test caches (`29,749 × 12 × 13`).
+- **Missingness Lab:** Simulate 15 missing-observation scenarios (complete, random 10/30/50/70%, consecutive S2 gaps, full S1/S2 outages, partial sensors, periodic/dual bursts, custom masks).
+- **Model Training & Experiment Tracker:** Real background PyTorch training with live WebSocket telemetry (+ 4s HTTP polling fallback), early stopping, checkpoint saving, and versioned experiment history.
+- **Crop Classification Studio:** Real PyTorch inference with uncertainty metrics across the 10 dataset crop categories.
+- **Crop Recommendations & Cost Analysis:** Transparent rule-based agronomic recommendations using real NASA POWER climate + ISRIC SoilGrids v2 topsoil data (separate from satellite classification), plus INR cultivation cost calculator using GoI 2024–25 MSP/FRP reference figures.
 
-## 4. Frozen Test Results (Phase B)
-All primary models were trained for 40 epochs (AdamW, class-weighted cross-entropy, `moddrop=0.1`) and evaluated once on the locked test split (`mask_seed=5678`). Statistical uncertainty was estimated with 2,000-replicate paired sample-level and conservative 46-cell spatial bootstraps.
+---
 
-| Condition | Concat Macro-F1 (mean ± std) | MA Macro-F1 (mean ± std) | Δ (MA − Concat) | Sample-Level 95% CI (Excl. 0?) | Cell-Level 95% CI (Excl. 0?) |
+## Quick Start (Windows — No Coding Experience Required)
+
+### Option 1: Docker Desktop (Recommended — Primary Method)
+
+**Prerequisites:** [Docker Desktop for Windows](https://www.docker.com/products/docker-desktop/) (free) and ~10 GB free disk space (no GPU required).
+
+1. Extract the project ZIP to any folder (e.g., `D:\AgriSat-Fusion`).
+2. Open **Docker Desktop** and wait until the bottom-left says **"Engine running"**.
+3. Double-click **`setup.bat`** (first time only — builds CPU-first Docker images; takes ~3–8 minutes).
+4. Double-click **`run.bat`** — starts the platform, waits for health checks, prints a status summary, and opens **`http://localhost:3000`**.
+5. To stop safely later, double-click **`stop.bat`** (all datasets, database, and trained models are preserved).
+6. To rebuild after code changes, double-click **`update.bat`**.
+
+### Option 2: Native Windows (Without Docker)
+
+**Prerequisites:**
+- **Python `3.11` or `3.12`** (supported: `3.10–3.13`) from [python.org](https://www.python.org/downloads/) — **check "Add python.exe to PATH"** during install.
+- **Node.js `20` or `22 LTS`** (supported: `18+`) from [nodejs.org](https://nodejs.org/).
+
+1. Extract the project ZIP to any folder.
+2. Double-click **`install.bat`** (creates `.venv\`, installs Python + Node packages, initializes SQLite DB).
+3. Double-click **`run_local.bat`** (starts FastAPI + React and opens **`http://localhost:5173`**).
+4. Double-click **`stop_local.bat`** when finished (cleanly stops tracked processes without orphans).
+
+For Linux/macOS, GPU override, offline bundles, and env variables, see **[DEPLOYMENT.md](DEPLOYMENT.md)**.
+
+---
+
+## Setting Up the Real Dataset
+
+The 1.9 GB CropHarvest archive is **not baked into Docker images**. You can start the app even before downloading the dataset — missing-dataset features will clearly tell you what is needed.
+
+**In the UI:** Open **Dataset Management** → click **Download & Extract**, then **Build Cache NPZ**.
+
+**Or from a terminal:**
+```bat
+:: Check current status
+python scripts\setup_dataset.py status
+
+:: Copy from an existing backup folder or USB drive
+python scripts\setup_dataset.py copy --source "E:\CropHarvest-Backup"
+
+:: Or download directly from Zenodo (record 7257688) with MD5 check + safe extraction
+python scripts\setup_dataset.py download
+
+:: Build the validated NPZ cache
+python scripts\setup_dataset.py build-cache
+
+:: Quick real-data CPU inference smoke test (not a full training experiment)
+python scripts\setup_dataset.py smoke-test
+```
+
+---
+
+## How to Train & Classify
+
+1. Ensure `data/processed/cache_seed42_cell1.npz` exists (see above).
+2. Open **Model Training** in the web UI.
+3. Choose an architecture (`s2only`, `concat`, `ma`, or `ma_v2`), hyperparameters (`d`, epochs, batch size, learning rate, optimizer), and optionally select a **compatible** checkpoint to resume from.
+4. Click **Start Training** and monitor live loss/F1 curves via WebSocket + automatic HTTP polling.
+5. Open **Crop Classification** to run inference on any validation sample or uploaded `.npz`/`.npy`/`.csv`/`.json`/`.h5` file under any missingness scenario.
+
+---
+
+## Where Outputs Are Saved (Persisted Across Restarts & Rebuilds)
+
+- **Raw dataset:** `data/raw/` (`labels.geojson`, `features.tar.gz`)
+- **Extracted HDF5 arrays:** `features/arrays/*.h5`
+- **Processed NPZ caches:** `data/processed/`
+- **Frozen checkpoints (never overwritten):** `checkpoints/`
+- **Newly trained experiments:** `experiments/<experiment_id>/`
+- **Application database (SQLite WAL):** `data/platform.db`
+- **Logs:** `logs/backend.log`
+- **Portable ZIP bundles:** `bundles/` (via `python scripts\package_bundle.py --mode app|full`)
+
+---
+
+## Troubleshooting
+
+Double-click **`scripts\diagnostics.bat`** or run:
+
+```bat
+:: Check live platform status
+python scripts\status.py --frontend-url http://localhost:3000
+
+:: Clean portability checks
+python scripts\verify_portability.py
+
+:: View Docker logs
+docker compose logs -f backend
+docker compose logs -f frontend
+```
+
+- **Docker says daemon not running:** Open Docker Desktop and wait for **"Engine running"**.
+- **Port conflict (`3000`, `5173`, `8000`):** Change `FRONTEND_PORT` / `BACKEND_PORT` in `.env` or run `stop_local.bat`.
+- **No internet:** Locally stored datasets, training, evaluation, classification, and cost calculations work offline; live Satellite Explorer STAC imagery, reverse geocoding, NASA POWER climate, and SoilGrids require internet access.
+
+---
+
+## Model Architectures & Frozen Test Results (Phase B Reference)
+
+- `s2only`: Sentinel-2-only Transformer baseline (`102,282` params at `d=64`)
+- `concat`: Early Concatenation Transformer baseline (`102,410` params at `d=64`, `143,498` at `d=76`)
+- `ma`: Missing-Aware Cross-Attention Fusion v1 (`144,906` params at `d=64`, frozen)
+- `ma_v2`: Enhanced Missing-Aware Fusion (Conv1d temporal blocks, sensor-type embeddings, reliability-gated fusion, mask-aware attention pooling)
+
+Five paired seeds (`42–46`), locked 1° spatial test split (`4,584` samples across `46` cells; `reunion-france` = `44.61%` of test), `mask_seed=5678`, 2,000-replicate paired sample and cell bootstraps:
+
+| Condition | Concat Macro-F1 (mean ± std) | MA-v1 Macro-F1 (mean ± std) | Δ (MA − Concat) | Sample 95% CI | Cell 95% CI |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| `random_0.0` | `0.3677 ± 0.0071` | `0.3668 ± 0.0285` | `-0.0009` | `[-0.0076, +0.0059]` (No) | `[-0.0205, +0.0061]` (No) |
-| `random_0.3` | `0.3504 ± 0.0051` | `0.3465 ± 0.0239` | `-0.0039` | `[-0.0105, +0.0032]` (No) | `[-0.0138, +0.0059]` (No) |
-| `random_0.5` | `0.3259 ± 0.0024` | `0.3155 ± 0.0214` | `-0.0104` | `[-0.0180, -0.0032]` (**Yes**) | `[-0.0172, +0.0004]` (No) |
-| `random_0.7` | `0.2684 ± 0.0065` | `0.2652 ± 0.0132` | `-0.0033` | `[-0.0103, +0.0036]` (No) | `[-0.0112, +0.0070]` (No) |
+| `random_0.0` | `0.3677 ± 0.0071` | `0.3668 ± 0.0285` | `-0.0009` | `[-0.0076, +0.0059]` | `[-0.0205, +0.0061]` |
+| `random_0.3` | `0.3504 ± 0.0051` | `0.3465 ± 0.0239` | `-0.0039` | `[-0.0105, +0.0032]` | `[-0.0138, +0.0059]` |
+| `random_0.5` | `0.3259 ± 0.0024` | `0.3155 ± 0.0214` | `-0.0104` | `[-0.0180, -0.0032]` (**Yes**) | `[-0.0172, +0.0004]` |
+| `random_0.7` | `0.2684 ± 0.0065` | `0.2652 ± 0.0132` | `-0.0033` | `[-0.0103, +0.0036]` | `[-0.0112, +0.0070]` |
 | `block_0.5` | `0.3254 ± 0.0099` | `0.3036 ± 0.0212` | `-0.0218` | `[-0.0294, -0.0147]` (**Yes**) | `[-0.0339, -0.0046]` (**Yes**) |
 | `no_s1_0.0` | `0.3466 ± 0.0145` | `0.3365 ± 0.0328` | `-0.0100` | `[-0.0159, -0.0044]` (**Yes**) | `[-0.0269, -0.0023]` (**Yes**) |
-| `no_s2_0.0` | `0.1949 ± 0.0067` | `0.1988 ± 0.0086` | `+0.0039` | `[-0.0029, +0.0108]` (No) | `[-0.0044, +0.0133]` (No) |
+| `no_s2_0.0` | `0.1949 ± 0.0067` | `0.1988 ± 0.0086` | `+0.0039` | `[-0.0029, +0.0108]` | `[-0.0044, +0.0133]` |
 
-**Key takeaway:** `Concat` outperformed `MA` in **6 of 7** conditions with lower seed variance. Under the conservative 46-cell spatial bootstrap, only `block_0.5` and `no_s1_0.0` exclude zero (both favoring `Concat`). Removing Sentinel-2 degrades Macro-F1 by ~46–47%, vs. ~6–8% when removing Sentinel-1.
+**Honest takeaway:** `Concat` outperformed `MA-v1` in **6 of 7** conditions with lower seed variance; under the conservative 46-cell bootstrap, `block_0.5` and `no_s1_0.0` exclude zero (both favoring `Concat`). Removing Sentinel-2 degrades Macro-F1 by ~46–47%, vs. ~6–8% when removing Sentinel-1.
 
-## 5. Validation vs. Test & Follow-Up Investigations (Phases C & D)
-* **Analysis Status:** Phase B followed the locked test protocol. Phase C was a pre-registered, validation-only experiment. Phase D test analyses are post-hoc and exploratory; no model or setting was changed as a result.
-* **Phase C (Rejected):** Training MA with contiguous S2 block-mask augmentation (`block_prob=0.5`, seeds `42–44`) yielded `+0.0002` Macro-F1 on `block_0.5` validation (`1/3` seed wins) and higher variance; rejected per protocol.
-* **Phase D — Realistic Missingness:** `Concat` outperformed `MA` across all 4 post-hoc scenarios: 4-step optical gap (`0.3351` vs. `0.3153`), 6-step optical gap (`0.3060` vs. `0.2940`), periodic gaps (`0.3463` vs. `0.3421`), and 3-step dual-sensor burst (`0.3386` vs. `0.3292`).
-* **Phase D — Geographic Skew:** `reunion-france` comprises `44.61%` of the test split (`2,045` samples) with only `193` training and `0` validation samples. Excluding it lifts `Concat` to `0.5080` (`random_0.0`) and widens its lead under `block_0.5` (`-0.0296`).
-* **Phase D — Ablations (3 seeds):** Multi-sensor fusion (`concat_d64`: `0.3662`) beats `s2only_d64` (`0.3347`); modality dropout improved robustness when an entire sensor was missing (`0.1905` vs. `0.1298` on `no_s2_0.0`); scaling `Concat` to `d=76` (`143,498` params) was consistent with larger capacity not helping under this split (`3` seeds; `d76` provenance caveat).
+---
 
-## 6. Limitations
-* Severe spatial skew in the test split (`reunion-france` = `44.61%` of test).
-* All missingness masks are synthetic; no claim is made regarding real satellite cloud-mask robustness.
-* The 12 temporal steps are not verified against calendar months.
-* Primary models were trained on a single 1-degree spatial split (`seed 42`).
+## Documentation Index
 
-## 7. Quick Start & Reproduction
-```bash
-# 1. Install dependencies
-pip install -r requirements.txt
-
-# 2. Run unit tests
-python -m pytest -q
-
-# 3. Launch interactive Streamlit demo (requires cache + seed-42 checkpoints in checkpoints/)
-python -m streamlit run app/streamlit_app.py
-
-# 4. Run terminal CLI demo fallback
-python -m src.demo_cli
+- [DEPLOYMENT.md](DEPLOYMENT.md) — Docker Compose, GPU override, native Windows, offline bundles, troubleshooting
+- [AUDIT_REPORT.md](AUDIT_REPORT.md) & [FUNCTIONALITY_AUDIT.md](FUNCTIONALITY_AUDIT.md)
+- [ARCHITECTURE.md](ARCHITECTURE.md) & [MODEL_METHODOLOGY.md](MODEL_METHODOLOGY.md)
+- [DATASET_GUIDE.md](DATASET_GUIDE.md) & [EXPERIMENT_PROTOCOL.md](EXPERIMENT_PROTOCOL.md)
+- [TRAINING_GUIDE.md](TRAINING_GUIDE.md) & [API_DOCUMENTATION.md](API_DOCUMENTATION.md)
+- [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) & [FROZEN.md](FROZEN.md)
